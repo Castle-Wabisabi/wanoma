@@ -999,6 +999,15 @@
       .cta-section__buttons { flex-direction: column; }
       .btn--large { padding: 18px 44px; }
       .intro { padding: 72px 0 96px; }
+      /* ヘッダー：予約ボタンの文字が縦に折れないようにする（2026-12-25） */
+      .site-header__inner { padding: 0 16px; gap: 10px; }
+      .site-header__logo { gap: 8px; min-width: 0; }
+      .site-header__logo img { flex-shrink: 0; }
+      .site-header__logo-text { font-size: 0.62rem; letter-spacing: 0.04em; white-space: nowrap; }
+      .site-header__cta { padding: 9px 14px; letter-spacing: 0.08em; white-space: nowrap; }
+    }
+    @media (max-width: 374px) {
+      .site-header__logo-text span { display: none !important; }
     }
   </style>
 </head>

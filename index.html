@@ -411,6 +411,44 @@
       letter-spacing: 0.08em;
     }
     .intro__body p + p { margin-top: 1.4em; }
+    /* 間取りの立ち上がり動画（2026-12-25） */
+    .intro__layout {
+      display: grid;
+      grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+      gap: 64px;
+      align-items: center;
+    }
+    .intro__video { margin: 0; }
+    .intro__video video {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+      background: transparent;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .intro__video figcaption {
+      margin-top: 12px;
+      font-size: 0.72rem;
+      line-height: 1.7;
+      letter-spacing: 0.06em;
+      color: var(--text-sub);
+    }
+    .intro__video-btn {
+      margin-top: 10px;
+      min-height: 44px;
+      padding: 8px 24px;
+      background: transparent;
+      border: 1px solid var(--border-gold);
+      color: var(--accent-gold);
+      font-family: inherit;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+    }
+    .intro__video-btn.is-hidden { visibility: hidden; }
 
     /* ============================================================
        FEATURES / Bento UI（Interest）
@@ -946,6 +984,8 @@
       .bento-card--c4  { grid-column: span 12; }
       .bento-card--c8  { grid-column: span 12; }
       .experience__grid { grid-template-columns: 1fr; gap: 36px; direction: ltr; }
+      .intro__layout { grid-template-columns: 1fr; gap: 40px; }
+      .intro__video { width: 100%; max-width: 460px; margin: 0 auto; }
       .reviews__grid { grid-template-columns: 1fr; }
       .location__cards { grid-template-columns: 1fr; }
       .coffee-collab__inner { flex-direction: column; gap: 28px; }
@@ -958,6 +998,7 @@
       .hero__content { padding: 0 20px 72px; }
       .cta-section__buttons { flex-direction: column; }
       .btn--large { padding: 18px 44px; }
+      .intro { padding: 72px 0 96px; }
     }
   </style>
 </head>
@@ -1033,7 +1074,25 @@
      INTRO（A → I: Attention → Interest）
 =================================================== -->
 <section class="intro" id="intro">
-  <div class="container">
+  <div class="container intro__layout">
+    <figure class="intro__video fade-up">
+      <video id="roomVideo" width="900" height="1200" muted playsinline preload="none"
+             poster="images/wanoma-tachiagari-end.jpg"
+             data-poster-start="images/wanoma-tachiagari-start.jpg"
+             data-poster-end="images/wanoma-tachiagari-end.jpg"
+             aria-label="和の間の間取りが図面から立ち上がるCG動画 / CG video of the Wanoma floor plan">
+        <source src="images/wanoma-tachiagari-v1.mp4" type="video/mp4">
+      </video>
+      <figcaption>
+        <span class="lang-ja">和の間の間取り（CGのイメージ図）</span>
+        <span class="lang-en">Wanoma floor plan (CG illustration)</span>
+      </figcaption>
+      <button type="button" class="intro__video-btn" id="roomVideoBtn">
+        <span class="lang-ja">動画を再生</span>
+        <span class="lang-en">Play video</span>
+      </button>
+    </figure>
+    <div class="intro__text">
     <div class="fade-up">
       <span class="intro__tag">
         <span class="lang-ja">姫路城下町 古民家旅館 侘寂</span>
@@ -1071,6 +1130,7 @@
           Spend a special time wrapped in "moonlit tranquility."
         </p>
       </div>
+    </div>
     </div>
   </div>
 </section>
@@ -1580,6 +1640,36 @@
     });
   }, { threshold: 0.12, rootMargin: '0px 0px -32px 0px' });
   fadeEls.forEach(el => io.observe(el));
+
+  // --- 間取り動画：画面に入ったら1回だけ再生し、最後の画面で止める ---
+  (() => {
+    const video = document.getElementById('roomVideo');
+    const btn = document.getElementById('roomVideoBtn');
+    if (!video || !btn) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const showBtn = () => btn.classList.remove('is-hidden');
+    const play = () => video.play().catch(() => {
+      // 自動再生が止められた端末では、完成した間取りの静止画と再生ボタンを見せる
+      if (video.currentTime === 0) video.poster = video.dataset.posterEnd;
+      showBtn();
+    });
+    video.addEventListener('play', () => btn.classList.add('is-hidden'));
+    video.addEventListener('pause', showBtn);
+    video.addEventListener('ended', showBtn);
+    btn.addEventListener('click', play);
+    video.addEventListener('click', () => { video.paused ? play() : video.pause(); });
+    if (reduce) { showBtn(); return; }
+    video.poster = video.dataset.posterStart;
+    btn.classList.add('is-hidden');
+    const vio = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        if (video.preload === 'none') video.preload = 'auto';
+        if (entry.intersectionRatio >= 0.5) { vio.disconnect(); play(); }
+      });
+    }, { threshold: [0, 0.5] });
+    vio.observe(video);
+  })();
 
   // --- Language Toggle ---
   const body = document.body;
